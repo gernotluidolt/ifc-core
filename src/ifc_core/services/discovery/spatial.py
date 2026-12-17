@@ -88,27 +88,29 @@ def get_spatial_tree(
 
 
 def get_entity_counts(model: ifcopenshell.file) -> dict[str, list[CountedItem]]:
-    entity_counts = defaultdict(int)
+    entity_counts: dict[str, int] = defaultdict(int)
+    sample_elements = {}
     for element in model.by_type("IfcProduct"):
         try:
-            entity_counts[element.is_a()] += 1
+            entity_type = element.is_a()
+            entity_counts[entity_type] += 1
+            sample_elements.setdefault(entity_type, element)
         except Exception:
             continue
 
-    # Class inheritance categorization parent lists
-    building_parents = ["IfcBuildingElement"]
-    finishing_parents = [
+    # Class inheritance categorization parent lists (most specific first)
+    finishing_parents = (
         "IfcFurniture",
         "IfcSystemFurnitureElement",
         "IfcWindow",
         "IfcDoor",
         "IfcStair",
         "IfcRailing",
-    ]
-    distribution_parents = ["IfcDistributionElement"]
+    )
+    distribution_parents = ("IfcDistributionElement",)
+    building_parents = ("IfcBuildingElement",)
 
-    type_categories = {}
-    grouped = {
+    grouped: dict[str, list[CountedItem]] = {
         "all": [],
         "building": [],
         "finishing_furniture": [],
@@ -119,24 +121,16 @@ def get_entity_counts(model: ifcopenshell.file) -> dict[str, list[CountedItem]]:
         item = CountedItem(name=name, element_count=count)
         grouped["all"].append(item)
 
-        if name not in type_categories:
-            try:
-                temp_el = model.create_entity(name)
-                if any(temp_el.is_a(p) for p in building_parents):
-                    type_categories[name] = "building"
-                elif any(temp_el.is_a(p) for p in finishing_parents):
-                    type_categories[name] = "finishing_furniture"
-                elif any(temp_el.is_a(p) for p in distribution_parents):
-                    type_categories[name] = "distribution"
-                else:
-                    type_categories[name] = None
-                model.remove(temp_el)
-            except Exception:
-                type_categories[name] = None
-
-        cat = type_categories[name]
-        if cat:
-            grouped[cat].append(item)
+        sample = sample_elements[name]
+        try:
+            if any(sample.is_a(p) for p in finishing_parents):
+                grouped["finishing_furniture"].append(item)
+            elif any(sample.is_a(p) for p in distribution_parents):
+                grouped["distribution"].append(item)
+            elif any(sample.is_a(p) for p in building_parents):
+                grouped["building"].append(item)
+        except Exception:
+            continue
 
     return grouped
 
