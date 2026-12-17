@@ -32,6 +32,10 @@ class IdsSpecification(BaseModel):
 
     name: str
     identifier: str | None = None
+    description: str | None = None
+    instructions: str | None = None
+    min_occurs: int | None = None
+    max_occurs: int | str | None = None
     applicability: list[IdsRequirement]
     requirements: list[IdsRequirement]
 

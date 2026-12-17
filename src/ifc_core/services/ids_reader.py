@@ -150,14 +150,22 @@ def parse_ids_file(path: Path) -> list[IdsSpecification]:
         # Extract Requirements (Actual Rules)
         requirements = [_map_facet_to_requirement(r) for r in spec.requirements]
 
+        raw_min_occurs = getattr(spec, "min_occurs", None)
+        if raw_min_occurs is None:
+            raw_min_occurs = getattr(spec, "minOccurs", None)
+
+        raw_max_occurs = getattr(spec, "max_occurs", None)
+        if raw_max_occurs is None:
+            raw_max_occurs = getattr(spec, "maxOccurs", None)
+
         parsed_specs.append(
             IdsSpecification(
                 name=spec.name,
                 identifier=getattr(spec, "identifier", None),
                 description=getattr(spec, "description", None),
                 instructions=getattr(spec, "instructions", None),
-                min_occurs=getattr(spec, "min_occurs", None),
-                max_occurs=getattr(spec, "max_occurs", None),
+                min_occurs=raw_min_occurs,
+                max_occurs=raw_max_occurs,
                 applicability=applicability,
                 requirements=requirements,
             )
